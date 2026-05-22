@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeUna — Planificadora de salidas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f7f7f5; color: #1a1a1a; min-height: 100vh; }
+.app { max-width: 480px; margin: 0 auto; padding: 1.2rem 1rem 6rem; }
+.logo { font-size: 26px; font-weight: 700; color: #1a1a1a; margin-bottom: 3px; letter-spacing: -0.5px; }
+.logo span { color: #D85A30; }
+.subtitle { font-size: 13px; color: #888; margin-bottom: 24px; }
+.section-title { font-size: 11px; font-weight: 600; color: #888; margin-bottom: 7px; text-transform: uppercase; letter-spacing: .06em; }
+.divider { border: none; border-top: 1px solid #e8e8e8; margin: 16px 0; }
+.ciudad-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.ciudad-tab { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid #ddd; background: #fff; color: #666; cursor: pointer; transition: all .15s; }
+.ciudad-tab:hover { border-color: #D85A30; color: #D85A30; }
+.ciudad-tab.activa { background: #D85A30; color: #fff; border-color: #D85A30; }
+.lugar-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: box-shadow .15s; }
+.lugar-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.lugar-header { display: flex; justify-content: space-between; align-items: flex-start; }
+.lugar-nombre { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.lugar-rubro { font-size: 12px; color: #888; margin-top: 2px; }
+.lugar-meta { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+.badge-ciudad { background: #FAECE7; color: #712B13; }
+.badge-items { background: #f0f0f0; color: #666; }
+.badge-completo { background: #E1F5EE; color: #085041; }
+.lugar-del { color: #ccc; cursor: pointer; padding: 4px; border-radius: 6px; transition: color .15s; }
+.lugar-del:hover { color: #E24B4A; }
+.btn-ruta { width: 100%; padding: 14px; border-radius: 12px; background: #185FA5; color: #fff; font-size: 15px; font-weight: 600; border: none; cursor: pointer; margin-top: 8px; transition: background .15s; }
+.btn-ruta:hover { background: #0C447C; }
+.empty { text-align: center; padding: 3rem 1rem; color: #aaa; font-size: 14px; line-height: 1.6; }
+.counter { font-size: 12px; color: #aaa; margin-bottom: 12px; }
+.fab { position: fixed; bottom: 28px; right: 24px; width: 56px; height: 56px; border-radius: 50%; background: #D85A30; color: #fff; font-size: 28px; border: none; cursor: pointer; box-shadow: 0 4px 16px rgba(216,90,48,0.4); display: flex; align-items: center; justify-content: center; z-index: 10; transition: transform .15s; }
+.fab:hover { transform: scale(1.08); }
+.overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center; z-index: 20; }
+.overlay.visible { display: flex; }
+.modal { background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px 36px; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; }
+.modal-handle { width: 40px; height: 4px; background: #ddd; border-radius: 2px; margin: 0 auto 18px; }
+.modal-title { font-size: 17px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; }
+.modal input, .modal select { width: 100%; margin-bottom: 12px; font-size: 14px; padding: 10px 12px; border: 1px solid #ddd; border-radius: 10px; outline: none; background: #fafafa; }
+.modal input:focus, .modal select:focus { border-color: #D85A30; background: #fff; }
+.modal-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.modal-row input, .modal-row select { flex: 1; margin-bottom: 0; }
+.btn-nuevo { padding: 10px 14px; border-radius: 10px; background: #f0f0f0; border: 1px solid #ddd; color: #555; font-size: 13px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+.btn-nuevo:hover { border-color: #D85A30; color: #D85A30; }
+.btn-confirm { width: 100%; padding: 14px; border-radius: 12px; background: #D85A30; color: #fff; font-size: 15px; font-weight: 600; border: none; cursor: pointer; margin-top: 6px; }
+.btn-confirm:hover { background: #993C1D; }
+.btn-cancel { width: 100%; padding: 12px; border-radius: 12px; background: transparent; color: #888; font-size: 14px; border: none; cursor: pointer; margin-top: 8px; }
+.item-add-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.item-add-row input { flex: 1; font-size: 14px; margin-bottom: 0; }
+.btn-item-add { padding: 0 16px; border-radius: 10px; background: #D85A30; color: #fff; font-size: 14px; font-weight: 600; border: none; cursor: pointer; }
+.lista-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+.lista-item:last-child { border-bottom: none; }
+.item-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ddd; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.item-check.done { background: #1D9E75; border-color: #1D9E75; }
+.item-text { font-size: 14px; color: #1a1a1a; flex: 1; }
+.item-text.done { text-decoration: line-through; color: #bbb; }
+.item-del { color: #ddd; cursor: pointer; padding: 4px; border-radius: 6px; transition: color .15s; }
+.item-del:hover { color: #E24B4A; }
+.items-empty { font-size: 13px; color: #aaa; text-align: center; padding: 20px 0; }
+.modal-sub { font-size: 13px; color: #888; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo">De<span>Una</span></div>
+  <div class="subtitle">Salís una vez y resolvés todo</div>
+  <div class="section-title" style="margin-bottom:8px;">Filtrar por ciudad</div>
+  <div class="ciudad-tabs" id="ciudad-tabs"></div>
+  <hr class="divider">
+  <div id="contador" class="counter"></div>
+  <div id="lista-lugares"></div>
+  <div id="btn-ruta-wrap" style="display:none; margin-top:4px;">
+    <button class="btn-ruta" onclick="abrirMaps()">🗺️ Abrir ruta en Google Maps</button>
+  </div>
+</div>
+
+<button class="fab" onclick="abrirModalNuevo()" title="Agregar lugar">+</button>
+
+<div class="overlay" id="overlay-nuevo" onclick="cerrarNuevo(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nuevo lugar</div>
+    <div class="section-title">Nombre del lugar</div>
+    <input type="text" id="inp-lugar" placeholder="Ej: La Placita, Carrefour, Farmacity..." />
+    <div class="section-title">Rubro</div>
+    <div class="modal-row">
+      <select id="sel-rubro"><option value="">— Elegí un rubro —</option></select>
+      <button class="btn-nuevo" onclick="mostrarNuevoRubro()">+ Nuevo</button>
+    </div>
+    <div id="nuevo-rubro-row" style="display:none;" class="modal-row">
+      <input type="text" id="inp-rubro" placeholder="Nombre del rubro..." />
+      <button class="btn-nuevo" onclick="guardarRubro()">Guardar</button>
+    </div>
+    <div class="section-title">Ciudad</div>
+    <div class="modal-row">
+      <select id="sel-ciudad"><option value="">— Elegí una ciudad —</option></select>
+      <button class="btn-nuevo" onclick="mostrarNuevaCiudad()">+ Nueva</button>
+    </div>
+    <div id="nueva-ciudad-row" style="display:none;" class="modal-row">
+      <input type="text" id="inp-ciudad-nueva" placeholder="Nombre de la ciudad..." />
+      <button class="btn-nuevo" onclick="guardarCiudad()">Guardar</button>
+    </div>
+    <button class="btn-confirm" onclick="agregarLugar()">Agregar lugar</button>
+    <button class="btn-cancel" onclick="cerrarNuevo()">Cancelar</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-items" onclick="cerrarItems(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="items-titulo"></div>
+    <div class="modal-sub" id="items-sub"></div>
+    <div class="item-add-row">
+      <input type="text" id="inp-item" placeholder="Agregar ítem..." onkeydown="if(event.key==='Enter') agregarItem()" />
+      <button class="btn-item-add" onclick="agregarItem()">+ Agregar</button>
+    </div>
+    <div id="lista-items"></div>
+    <button class="btn-cancel" onclick="cerrarItems()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+var STORAGE_KEY = 'deuna_data';
+
+function cargarDatos() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    ciudades: ["Eldorado","Posadas","Encarnación","Foz do Iguaçu","Ciudad del Este"],
+    rubros: ["Supermercado","Farmacia","Librería","Mercado popular","Electrónica"],
+    lugares: [],
+    nextId: 1
+  };
+}
+
+function guardarDatos() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+  } catch(e) {}
+}
+
+var estado = cargarDatos();
+var filtroActual = "todas";
+var lugarAbierto = null;
+
+function renderCiudadTabs() {
+  var tabs = document.getElementById("ciudad-tabs");
+  var html = '<div class="ciudad-tab '+(filtroActual==="todas"?"activa":"")+ '" onclick="filtrar(\'todas\')">Todas</div>';
+  html += estado.ciudades.map(function(c) {
+    return '<div class="ciudad-tab '+(filtroActual===c?"activa":"")+ '" onclick="filtrar(\''+c+'\')">'+c+'</div>';
+  }).join("");
+  tabs.innerHTML = html;
+}
+
+function filtrar(c) { filtroActual = c; renderCiudadTabs(); render(); }
+
+function abrirModalNuevo() {
+  actualizarSelects();
+  document.getElementById("inp-lugar").value = "";
+  document.getElementById("nuevo-rubro-row").style.display = "none";
+  document.getElementById("nueva-ciudad-row").style.display = "none";
+  document.getElementById("overlay-nuevo").classList.add("visible");
+}
+
+function cerrarNuevo(e) {
+  if (e && e.target !== document.getElementById("overlay-nuevo")) return;
+  document.getElementById("overlay-nuevo").classList.remove("visible");
+}
+
+function actualizarSelects() {
+  document.getElementById("sel-rubro").innerHTML = '<option value="">— Elegí un rubro —</option>' + estado.rubros.map(function(r) { return '<option value="'+r+'">'+r+'</option>'; }).join("");
+  document.getElementById("sel-ciudad").innerHTML = '<option value="">— Elegí una ciudad —</option>' + estado.ciudades.map(function(c) { return '<option value="'+c+'">'+c+'</option>'; }).join("");
+}
+
+function mostrarNuevoRubro() { document.getElementById("nuevo-rubro-row").style.display = "flex"; document.getElementById("inp-rubro").focus(); }
+function guardarRubro() {
+  var v = document.getElementById("inp-rubro").value.trim();
+  if (!v) return;
+  if (!estado.rubros.includes(v)) estado.rubros.push(v);
+  guardarDatos();
+  actualizarSelects();
+  document.getElementById("sel-rubro").value = v;
+  document.getElementById("nuevo-rubro-row").style.display = "none";
+  document.getElementById("inp-rubro").value = "";
+}
+
+function mostrarNuevaCiudad() { document.getElementById("nueva-ciudad-row").style.display = "flex"; document.getElementById("inp-ciudad-nueva").focus(); }
+function guardarCiudad() {
+  var v = document.getElementById("inp-ciudad-nueva").value.trim();
+  if (!v) return;
+  if (!estado.ciudades.includes(v)) { estado.ciudades.push(v); }
+  guardarDatos();
+  actualizarSelects();
+  document.getElementById("sel-ciudad").value = v;
+  document.getElementById("nueva-ciudad-row").style.display = "none";
+  document.getElementById("inp-ciudad-nueva").value = "";
+  renderCiudadTabs();
+}
+
+function agregarLugar() {
+  var nombre = document.getElementById("inp-lugar").value.trim();
+  var rubro = document.getElementById("sel-rubro").value;
+  var ciudad = document.getElementById("sel-ciudad").value;
+  if (!nombre) { alert("Escribí el nombre del lugar"); return; }
+  if (!rubro) { alert("Elegí o creá un rubro"); return; }
+  if (!ciudad) { alert("Elegí o creá una ciudad"); return; }
+  estado.lugares.push({ id: estado.nextId++, nombre: nombre, rubro: rubro, ciudad: ciudad, items: [] });
+  guardarDatos();
+  document.getElementById("overlay-nuevo").classList.remove("visible");
+  render();
+}
+
+function abrirItems(id) {
+  lugarAbierto = estado.lugares.find(function(l) { return l.id === id; });
+  if (!lugarAbierto) return;
+  document.getElementById("items-titulo").textContent = lugarAbierto.nombre;
+  document.getElementById("items-sub").textContent = lugarAbierto.rubro + " · " + lugarAbierto.ciudad;
+  document.getElementById("inp-item").value = "";
+  renderItems();
+  document.getElementById("overlay-items").classList.add("visible");
+  setTimeout(function() { document.getElementById("inp-item").focus(); }, 100);
+}
+
+function cerrarItems(e) {
+  if (e && e.target !== document.getElementById("overlay-items")) return;
+  document.getElementById("overlay-items").classList.remove("visible");
+  lugarAbierto = null;
+  render();
+}
+
+function agregarItem() {
+  if (!lugarAbierto) return;
+  var inp = document.getElementById("inp-item");
+  var texto = inp.value.trim();
+  if (!texto) return;
+  var maxId = lugarAbierto.items.reduce(function(m, i) { return Math.max(m, i.id); }, 0);
+  lugarAbierto.items.push({ id: maxId + 1, texto: texto, done: false });
+  guardarDatos();
+  inp.value = "";
+  renderItems();
+}
+
+function toggleItem(itemId) {
+  if (!lugarAbierto) return;
+  lugarAbierto.items.forEach(function(i) { if (i.id === itemId) i.done = !i.done; });
+  guardarDatos();
+  renderItems();
+}
+
+function eliminarItem(itemId) {
+  if (!lugarAbierto) return;
+  lugarAbierto.items = lugarAbierto.items.filter(function(i) { return i.id !== itemId; });
+  guardarDatos();
+  renderItems();
+}
+
+function renderItems() {
+  var lista = document.getElementById("lista-items");
+  if (!lugarAbierto.items.length) {
+    lista.innerHTML = '<div class="items-empty">No hay ítems todavía.<br>¡Agregá el primero!</div>';
+    return;
+  }
+  lista.innerHTML = lugarAbierto.items.map(function(i) {
+    return '<div class="lista-item" onclick="toggleItem('+i.id+')">' +
+      '<div class="item-check '+(i.done?"done":"")+'">'+
+      (i.done ? '<i class="ti ti-check" style="font-size:12px;color:#fff;"></i>' : '') +
+      '</div>' +
+      '<span class="item-text '+(i.done?"done":"")+'">'+i.texto+'</span>' +
+      '<span class="item-del" onclick="event.stopPropagation();eliminarItem('+i.id+')" title="Eliminar"><i class="ti ti-trash" style="font-size:15px;"></i></span>' +
+    '</div>';
+  }).join("");
+}
+
+function eliminarLugar(id, e) {
+  e.stopPropagation();
+  if (!confirm("¿Eliminás este lugar y todos sus ítems?")) return;
+  estado.lugares = estado.lugares.filter(function(l) { return l.id !== id; });
+  guardarDatos();
+  render();
+}
+
+function abrirMaps() {
+  var visibles = estado.lugares.filter(function(l) {
+    return filtroActual === "todas" || l.ciudad === filtroActual;
+  });
+  if (!visibles.length) { alert("No hay lugares para armar la ruta"); return; }
+  var query = visibles.map(function(l) { return encodeURIComponent(l.nombre + " " + l.ciudad); }).join("/");
+  window.open("https://www.google.com/maps/dir/" + query, "_blank");
+}
+
+function render() {
+  renderCiudadTabs();
+  var visibles = estado.lugares.filter(function(l) {
+    return filtroActual === "todas" || l.ciudad === filtroActual;
+  });
+  document.getElementById("contador").textContent = visibles.length + " lugar" + (visibles.length !== 1 ? "es" : "") + " guardado" + (visibles.length !== 1 ? "s" : "");
+  var lista = document.getElementById("lista-lugares");
+  if (!visibles.length) {
+    lista.innerHTML = '<div class="empty">No hay lugares todavía.<br>Tocá <strong>+</strong> para agregar el primero.</div>';
+    document.getElementById("btn-ruta-wrap").style.display = "none";
+    return;
+  }
+  lista.innerHTML = visibles.map(function(l) {
+    var pendientes = l.items.filter(function(i) { return !i.done; }).length;
+    var total = l.items.length;
+    var itemsLabel = total > 0 ? pendientes + " de " + total + " ítems" : "Sin ítems aún";
+    var badgeClass = total > 0 && pendientes === 0 ? "badge-completo" : "badge-items";
+    return '<div class="lugar-card" onclick="abrirItems('+l.id+')">' +
+      '<div class="lugar-header">' +
+        '<div>' +
+          '<div class="lugar-nombre">'+l.nombre+'</div>' +
+          '<div class="lugar-rubro">'+l.rubro+'</div>' +
+        '</div>' +
+        '<span class="lugar-del" onclick="eliminarLugar('+l.id+',event)" title="Eliminar lugar"><i class="ti ti-trash" style="font-size:17px;"></i></span>' +
+      '</div>' +
+      '<div class="lugar-meta">' +
+        '<span class="badge badge-ciudad">'+l.ciudad+'</span>' +
+        '<span class="badge '+badgeClass+'"><i class="ti ti-list" style="font-size:11px;vertical-align:-1px;"></i> '+itemsLabel+'</span>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+  document.getElementById("btn-ruta-wrap").style.display = "block";
+}
+
+render();
+</script>
+</body>
+</html>
